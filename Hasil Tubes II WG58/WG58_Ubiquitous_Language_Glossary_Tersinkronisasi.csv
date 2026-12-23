@@ -1,0 +1,45 @@
+﻿Istilah (Term),Konteks (Context),Definisi Spesifik (Definition),Nama Kelas / Objek DDD Baru,Stereotype DDD,Nama Kelas Lama (Midterm)
+Tenant,Access & Identity,Akun dan kredensial login milik pemilik stan untuk masuk ke sistem (role: TENANT).,AkunTenant,<<Aggregate Root>>,Tenant
+Tenant,Access & Identity,Identitas unik pemilik stan yang dibagikan lintas konteks (Value Object ID).,TenantID,<<Value Object>>,Tenant (idTenant)
+Tenant,Access & Identity,Kombinasi username dan passwordHash yang tetap (immutable) untuk login.,KredensialTenant,<<Value Object>>,Tenant (username)
+Tenant,Menu Catalog & Stock,Profil operasional stan food court (nama stan dan status buka/tutup).,StanTenant,<<Aggregate Root>>,Tenant
+Tenant,Ordering & Kitchen Fulfillment,Penerima pesanan di dapur stan; dirujuk hanya lewat TenantID pada Keranjang dan Pesanan.,TenantID (referensi atribut),<<Value Object>>,Tenant
+Tenant,Payment,Verifikator yang mengonfirmasi penerimaan uang saat pelanggan memilih bayar tunai; dirujuk lewat idVerifikator (TenantID).,TenantID (idVerifikator),<<Value Object>>,(Baru — dukungan bayar Tunai)
+Tenant,Sales Reporting,Pemilik data rekap penjualan per periode; dirujuk lewat TenantID pada LaporanPenjualan.,TenantID (referensi atribut),<<Value Object>>,Tenant
+Pelanggan,Access & Identity,Sesi sementara pelanggan yang terikat ke satu meja setelah scan QR.,SesiPelanggan,<<Aggregate Root>>,Pelanggan
+Pelanggan,Access & Identity,Identitas unik pelanggan dalam satu sesi kunjungan.,PelangganID,<<Value Object>>,Pelanggan (idPelanggan)
+Pelanggan,Ordering & Kitchen Fulfillment,Pemilik Keranjang dan pembuat Pesanan; dirujuk hanya lewat PelangganID.,PelangganID (referensi atribut),<<Value Object>>,Pelanggan
+Pelanggan,Customer Feedback,Pemberi ulasan untuk pesanan yang sudah selesai; dirujuk lewat PelangganID.,PelangganID (referensi atribut),<<Value Object>>,Pelanggan
+Meja,Access & Identity,Meja fisik food court lengkap dengan token QR dan status ketersediaan meja.,Meja,<<Aggregate Root>>,Meja
+Meja,Access & Identity,Identitas unik meja (nomor meja fisik) yang dipakai lintas konteks.,MejaID,<<Value Object>>,Meja (nomorMeja)
+Meja,Access & Identity,Token QR code unik yang ditempel pada meja fisik (tetap / immutable).,KodeQR,<<Value Object>>,Meja (qrCode)
+Meja,Ordering & Kitchen Fulfillment,Tujuan pengantaran pesanan yang dicatat sebagai referensi MejaID pada Pesanan.,MejaID (referensi atribut),<<Value Object>>,Meja (nomorMeja pada Pesanan)
+Menu,Menu Catalog & Stock,"Item dagangan stan lengkap dengan kategori, harga kupon, dan stok.",Menu,<<Aggregate Root>>,Menu
+Menu,Menu Catalog & Stock,Identitas unik item menu yang dipakai lintas konteks.,MenuID,<<Value Object>>,Menu (idMenu)
+Menu,Menu Catalog & Stock,Nilai harga menu dalam satuan kupon (tetap / immutable).,HargaKupon,<<Value Object>>,Menu (hargaKupon)
+Menu,Menu Catalog & Stock,Jumlah stok dan status ketersediaan menu (TERSEDIA / HABIS) sebagai satu paket nilai.,StokMenu,<<Value Object>>,Menu (jumlahStok; isTersedia)
+Menu,Ordering & Kitchen Fulfillment,Menu yang dipilih pelanggan; dirujuk lewat MenuID dengan salinan (snapshot) nama & harga pada ItemPesanan.,MenuID (referensi atribut),<<Value Object>>,Menu (menu pada ItemPesanan)
+Menu,Customer Feedback,Menu yang dinilai pada ulasan menu; dirujuk lewat MenuID.,MenuID (referensi atribut),<<Value Object>>,Menu
+Keranjang,Ordering & Kitchen Fulfillment,Wadah pilihan menu sementara milik pelanggan sebelum checkout.,Keranjang,<<Aggregate Root>>,(Kelas baru dari Boundary Mapping)
+Keranjang,Ordering & Kitchen Fulfillment,Identitas unik keranjang belanja.,KeranjangID,<<Value Object>>,(Baru)
+ItemKeranjang,Ordering & Kitchen Fulfillment,Pilihan menu sementara di dalam Keranjang (sebelum checkout).,ItemKeranjang,<<Value Object>>,ItemPesanan (sebelum checkout)
+Pesanan,Ordering & Kitchen Fulfillment,Permintaan makanan pelanggan yang melewati StatusPesanan dan diproses dapur.,Pesanan,<<Aggregate Root>>,Pesanan
+Pesanan,Ordering & Kitchen Fulfillment,Identitas unik pesanan yang dibagikan lintas konteks.,PesananID,<<Value Object>>,Pesanan (id)
+ItemPesanan,Ordering & Kitchen Fulfillment,Baris tetap item pada Pesanan dengan snapshot nama menu & harga kupon (Internal Entity).,ItemPesanan,<<Entity>>,ItemPesanan (setelah checkout)
+CatatanTambahan,Ordering & Kitchen Fulfillment,Pesan susulan pelanggan untuk satu ItemPesanan dengan status sudah/belum dibaca (Internal Entity).,CatatanTambahan,<<Entity>>,(Baru di Boundary Mapping)
+Notifikasi,Ordering & Kitchen Fulfillment,Pesan pemberitahuan status pesanan untuk tenant atau pelanggan (Aggregate terpisah).,Notifikasi,<<Aggregate Root>>,Notifikasi
+Pesanan,Payment,Tagihan yang harus dibayar lewat QRIS atau Tunai; dirujuk hanya lewat PesananID.,PesananID (referensi atribut),<<Value Object>>,Pesanan (totalKupon; pembayaran)
+Pembayaran,Payment,Proses pembayaran satu pesanan yang mendukung metode QRIS dan Tunai beserta StatusPembayaran.,Pembayaran,<<Aggregate Root>>,Pembayaran
+Pembayaran,Payment,Identitas unik transaksi pembayaran.,PembayaranID,<<Value Object>>,Pembayaran (idPembayaran)
+MetodePembayaran,Payment,Pilihan cara bayar pesanan yang tersedia: QRIS atau TUNAI.,MetodePembayaran,<<enumeration>>,(Sesuai Sequence Diagram Tubes I: metodeBayar)
+KodeQRIS,Payment,"Data QR pembayaran dan batas waktu kedaluwarsa (tetap / immutable). Bersifat opsional (0..1): hanya dibuat jika metode QRIS, kosong jika Tunai.",KodeQRIS,<<Value Object>>,Pembayaran (kodeQRIS)
+NominalBayar,Payment,Jumlah tagihan pembayaran dalam satuan kupon (tetap / immutable).,NominalBayar,<<Value Object>>,Pembayaran (totalBayar)
+StatusPembayaran,Payment,"Pilihan status pembayaran: MENUNGGU, LUNAS, GAGAL, KEDALUWARSA.",StatusPembayaran,<<enumeration>>,Pembayaran (isLunas)
+Pembayaran,Sales Reporting,Bukti transaksi lunas (QRIS maupun Tunai) yang diringkas dalam RingkasanTransaksi lewat PembayaranID.,PembayaranID (referensi atribut),<<Value Object>>,Pembayaran
+Rating / Ulasan,Customer Feedback,Induk abstrak ulasan (skor nilai & komentar) untuk pesanan yang selesai.,Ulasan,<<Aggregate Root>>,Rating
+Rating / Ulasan,Customer Feedback,Skor bintang 1–5 yang tetap (immutable).,SkorRating,<<Value Object>>,Rating (nilai)
+Rating / Ulasan,Customer Feedback,"Jenis khusus ulasan untuk menu tertentu (merujuk MenuID, bukan ItemPesananID).",UlasanMenu,<<Entity>>,RatingMenu
+Rating / Ulasan,Customer Feedback,Jenis khusus ulasan untuk stan tenant tertentu (merujuk TenantID).,UlasanTenant,<<Entity>>,RatingTenant
+LaporanPenjualan,Sales Reporting,Rekap penjualan milik satu stan tenant untuk rentang tanggal tertentu.,LaporanPenjualan,<<Aggregate Root>>,(Baru — sesuai Use Case Melihat Laporan Penjualan)
+PeriodeLaporan,Sales Reporting,Rentang tanggal mulai dan tanggal akhir rekap penjualan (tetap / immutable).,PeriodeLaporan,<<Value Object>>,(Baru)
+RingkasanTransaksi,Sales Reporting,"Salinan ringkas (snapshot) transaksi lunas (PesananID, PembayaranID, waktu, total kupon) di dalam laporan.",RingkasanTransaksi,<<Value Object>>,Pesanan & Pembayaran (rekap)
