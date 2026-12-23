@@ -45,8 +45,11 @@ Ini juga sesuai dengan aturan yang ada di materi `W13 - Tactical DDD II Aggregat
   > Karena Meja dan SesiPelanggan sama-sama berdiri sendiri, garis lama Pelanggan — Meja harus diputus, lalu diganti atribut -idMeja : MejaID.
 
 
-# 4. -
+# 4. Mengapa tidak ada Internal Diagram untuk context QRIS Payment Gateway?
+### Alasannya karena memang bukan sistem buatan dari kita, QRIS Payment Gateway itu milih pihak ke-3. Dan alasannya tetap ada di ContextMap karena fungsi context map itu untuk memetakan siap aja yang saling berkomunikasi dengan sistem kita, sekaligus menunjukkan bahwa bagian `Payment` kita memasang `<<Anticorruption Layer>>` supaya format data dari pihak ke-3 tidak merusak kode internal kita.
 
+Jawaban singkat:
 
+"Tidak ada Internal Class Diagram-nya karena QRIS Payment Gateway adalah sistem eksternal milik pihak ketiga, bukan bagian yang kami bangun. Di Context Map tetap ditampilkan untuk menunjukkan integrasinya lewat Anticorruption Layer."
 
 # 5. -
