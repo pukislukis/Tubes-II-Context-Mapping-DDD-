@@ -27,7 +27,7 @@
 | **Tipe ID** | Teks biasa (`string` / campuran objek) | Teks biasa (`string`) | **Value Object ID** (`MejaID`, `PesananID`, dll.) |
 | **Metode Bayar** | Hanya `kodeQRIS` *(padahal di Sequence Diagram ada `metodeBayar`)* | Hanya `QRIS Payment` (`kodeQRIS`) | **`Payment`: `QRIS` + `TUNAI`** (konfirmasi tunai oleh Tenant) |
 | **Laporan Penjualan** | Belum ada kelasnya *(walau ada Use Case & Sequence Riwayat)* | Cuma disebut di Excel, belum ada di diagram | **Ada: `Sales Reporting`** (`LaporanPenjualan` dkk.) |
-| **Context Map (W14)** | Belum ada | Belum ada (`ClassDiagram_Revisi_WG58` kosong) | **Ada: Component Diagram** (6 internal + 1 sistem luar, 12 relasi) |
+| **Context Map (W14)** | Belum ada | Belum ada (`ClassDiagram_Revisi_WG58` kosong) | **Ada: Component Diagram** (6 internal + `Midtrans`, 12 relasi, **Port + Ball-and-Socket, 0 garis menyilang**) |
 | **Glosarium Excel** | Belum ada | 20 baris (belum ada kolom stereotype) | **44 baris** di `.xlsx` & `.csv` terbaru |
 | **Diagram kosong di `.vpp`** | Ada 2 (`ClassDiagram_Revisi_WG58`, `Activity Diagram1`) | Masih ada | Disarankan dihapus saat salin ke `.vpp` baru |
 
@@ -91,11 +91,11 @@ Bagian ini membedah perubahan **satu per satu dari 9 kelas lama Tubes I** (plus 
 ![Visualisasi Diff BC2 Menu Catalog and Stock](./Visual_Perubahan/Diff_2_BC2_Menu_Catalog_and_Stock.png)
 - **Sebelumnya:** 1 kelas `Tenant` memegang semua urusan (`idTenant`, `namaTenant`, `username`, `daftarMenu`, `daftarPesanan`, `riwayatNotifikasi`).
 - **Sekarang:**
-  - Di `Access & Identity`: **`<<Aggregate Root>> AkunTenant`** + **`<<Value Object>> TenantID`** + **`<<Value Object>> KredensialTenant`** (`username`, `passwordHash`) + `<<enumeration>> RolePengguna`.
-  - Di `Menu Catalog & Stock`: **`<<Aggregate Root>> StanTenant`** (`namaStan`, `isBuka`) + **`<<Value Object>> TenantID`**.
-  - Di `Ordering & Kitchen Fulfillment`: cukup atribut **`-idTenant : TenantID`** di `Keranjang`, `ItemKeranjang`, dan `Pesanan`.
+  - Di `Identity` *(sebelumnya `Access & Identity`)*: **`<<Aggregate Root>> AkunTenant`** + **`<<Value Object>> TenantID`** + **`<<Value Object>> KredensialTenant`** (`username`, `passwordHash`) + `<<enumeration>> RolePengguna`.
+  - Di `Menu` *(sebelumnya `Menu Catalog & Stock`)*: **`<<Aggregate Root>> StanTenant`** (`namaStan`, `isBuka`) + **`<<Value Object>> TenantID`**.
+  - Di `Ordering` *(sebelumnya `Ordering & Kitchen Fulfillment`)*: cukup atribut **`-idTenant : TenantID`** di `Keranjang`, `ItemKeranjang`, dan `Pesanan`.
   - Di `Payment`: cukup atribut **`-idVerifikator : TenantID`** di `Pembayaran` (mencatat siapa yang menerima uang tunai).
-  - Di `Sales Reporting`: cukup atribut **`-idTenant : TenantID`** di `LaporanPenjualan`.
+  - Di `Reporting` *(sebelumnya `Sales Reporting`)*: cukup atribut **`-idTenant : TenantID`** di `LaporanPenjualan`.
 - **Alasan:** menghilangkan *God Class* dan menyesuaikan arti kata `Tenant` di tiap bagian (**Pertemuan 10, hal. 5 & 12**). Kalau pemilik stan ganti password, info nama stan dan daftar menu tidak ikut terganggu.
 
 ### 2. `Pelanggan` → `SesiPelanggan` + `PelangganID`
@@ -196,20 +196,33 @@ Bagian ini membedah perubahan **satu per satu dari 9 kelas lama Tubes I** (plus 
 
 6. **Context Map (UML Component Diagram — File Akhir #2)**
    ![Visualisasi Diff Context Map](./Visual_Perubahan/Diff_6_Context_Map_Perubahan.png)
-   - File: [`2_Context_Map_WG58_Component_Diagram.png`](./2_Context_Map_WG58_Component_Diagram.png).
-   - Berisi 6 komponen Bounded Context internal + **1 sistem luar** (`QRIS Payment Gateway (Sistem Eksternal)`).
-   - **12 garis hubungan** lengkap dengan label `(U)` penyedia & `(D)` pemakai:
-     - 5 garis `<<Open Host Service>>` + `<<Published Language>>` dari `Access & Identity` ke semua 5 bagian lain.
-     - 2 garis `<<Customer-Supplier>>`: `Menu Catalog & Stock → Ordering`, dan `Ordering → Payment`.
-     - 1 garis `<<Anticorruption Layer>>`: `QRIS Payment Gateway (Eksternal) → Payment` (khusus metode QRIS, sebagai penerjemah data vendor luar).
-     - 4 garis `<<Conformist>>`: `Menu Catalog → Customer Feedback`, `Ordering → Customer Feedback`, `Ordering → Sales Reporting`, `Payment → Sales Reporting`.
-   - **4 pasangan `Separate Ways`** yang sengaja tidak disambungkan: `Payment ↔ Customer Feedback`, `Payment ↔ Menu Catalog`, `Menu Catalog ↔ Sales Reporting`, `Customer Feedback ↔ Sales Reporting`.
-   - Kotak catatan **Justifikasi Teknis Context Mapping** langsung di dalam diagram.
+   - File: [`2_Context_Map_WG58_Component_Diagram.png`](./2_Context_Map_WG58_Component_Diagram.png) (gaya Visual Paradigm: **Port + Ball-and-Socket**, tata letak **planar 0 garis menyilang**).
+   - Berisi 6 komponen Bounded Context internal (`Identity`, `Menu`, `Ordering`, `Payment`, `Feedback`, `Reporting`) + **1 sistem luar (`Midtrans (QRIS Payment Gateway)`)**.
+   - **12 hubungan + interface** lengkap dengan label `(U)` penyedia & `(D)` pemakai:
+     - 5 hubungan `<<Open Host Service>>` + `<<Published Language>>` dari `Identity` ke semua 5 modul lain (`ValidasiTenant`, `SesiMeja`, `VerifikasiTenant`, `IdentitasPelanggan`, `ProfilAkunTenant`).
+     - 2 hubungan `<<Customer-Supplier>>`: `Menu → Ordering` (`InfoMenuStok`), dan `Ordering → Payment` (`TagihanPesanan`).
+     - 1 hubungan `<<Anticorruption Layer>>`: `Midtrans (Eksternal) → Payment` (`NotifikasiMidtrans`, menerjemahkan istilah vendor `settlement`/`expire` ke `StatusPembayaran` WG58).
+     - 4 hubungan `<<Conformist>>`: `Menu → Feedback` (`ReferensiMenu`), `Ordering → Feedback` (`DataPesananSelesai`), `Ordering → Reporting` (`RingkasanOrder`), `Payment → Reporting` (`DataTransaksiLunas`).
+   - **4 pasangan `Separate Ways`** yang sengaja tidak disambungkan: `Payment ↔ Feedback`, `Payment ↔ Menu`, `Menu ↔ Reporting`, `Feedback ↔ Reporting`.
+   - 4 kotak catatan biru lipat (**Note**) langsung di dalam diagram.
 
-7. **File Pendukung Presentasi & Dokumentasi**
-   - **6 Internal Class Diagram PNG** di folder [`Internal_Diagrams/`](./Internal_Diagrams/) (versi *zoom-in* biar tulisan besar & jelas saat presentasi).
-   - **Glosarium Excel Terbaru** [`WG58_Ubiquitous_Language_Glossary_Terbaru.xlsx`](./WG58_Ubiquitous_Language_Glossary_Terbaru.xlsx) (44 baris + daftar anggota kelompok) & versi `.csv`-nya.
-   - **Panduan Bahasa Santai** [`Penjelasan_Lengkap_Tubes_II_WG58.md`](./Penjelasan_Lengkap_Tubes_II_WG58.md) (termasuk kamus mini istilah DDD, langkah menyalin ke Visual Paradigm 18.1, dan tabel siap pakai untuk Pra Presentasi).
+7. **Penyederhanaan Nama 6 Bounded Context Jadi 1 Kata (Tanpa `&`)**
+   - `Access & Identity` → **`Identity`**
+   - `Menu Catalog & Stock` → **`Menu`**
+   - `Ordering & Kitchen Fulfillment` → **`Ordering`**
+   - `Payment` → **`Payment`** *(tetap)*
+   - `Customer Feedback` → **`Feedback`**
+   - `Sales Reporting` → **`Reporting`**
+   - **Kenapa `Access & Identity` menjadi `Identity` (bukan dipecah jadi 2 modul)?**
+     - Supaya 1 modul fokus pada **1 tanggung jawab utama** (tanpa kata `&`).
+     - Inti ketiga Aggregate di dalamnya (`Meja`, `SesiPelanggan`, `AkunTenant`) memang berpusat pada **penerbitan & validasi identitas** (`MejaID`, `PelangganID`, `TenantID`).
+     - Di skala *food court* WG58 belum ada sistem hak akses berlapis (*RBAC/ABAC*): pelanggan hanya scan QR meja tanpa login permanen, dan pemilik stan hanya punya 1 peran sederhana (`TENANT`). Memecahnya jadi `Access` dan `Identity` justru *over-engineering* dan memaksa 5 modul lain memanggil 2 API berbeda untuk data yang selalu dicek bersamaan.
+
+8. **File Pembanding & Pendukung Presentasi**
+   - **2 Diagram Pembanding Sebelum DDD:** [`0a_Class_Diagram_Tubes_I_Asli_WG58.png`](./0a_Class_Diagram_Tubes_I_Asli_WG58.png) (asli Tubes I, 9 kelas) & [`0b_Class_Diagram_OOP_Lengkap_Sebelum_DDD_WG58.png`](./0b_Class_Diagram_OOP_Lengkap_Sebelum_DDD_WG58.png) (OOP lengkap, 15 kelas + 7 enum).
+   - **6 Internal Class Diagram PNG** di folder [`Internal_Diagrams/`](./Internal_Diagrams/) (`BC1_Identity_Internal.png` s.d. `BC6_Reporting_Internal.png`).
+   - **Glosarium Excel Terbaru** [`WG58_Ubiquitous_Language_Glossary_Terbaru.xlsx`](./WG58_Ubiquitous_Language_Glossary_Terbaru.xlsx) (44 baris + daftar anggota kelompok, sinkron dengan nama modul 1 kata & Midtrans) & versi `.csv`-nya.
+   - **Panduan Bahasa Santai** [`Penjelasan_Lengkap_Tubes_II_WG58.md`](./Penjelasan_Lengkap_Tubes_II_WG58.md) & [`Panduan_Pra_Presentasi_Per_Anggota_WG58.pdf`](./Panduan_Pra_Presentasi_Per_Anggota_WG58.pdf).
 
 ---
 
@@ -219,18 +232,18 @@ Gampang banget dipakai buat jawab pertanyaan asisten dosen atau kelompok lain pa
 
 | Kelas / Bagian Lama (Tubes I / M10) | Sekarang Jadi Apa di Tubes II? | Berada di Bounded Context | Status Perubahan |
 |---|---|---|---|
-| `Tenant` | `AkunTenant` + `KredensialTenant` + `TenantID` | `Access & Identity` | Dipecah |
-| `Tenant` | `StanTenant` + `TenantID` | `Menu Catalog & Stock` | Dipecah |
+| `Tenant` | `AkunTenant` + `KredensialTenant` + `TenantID` | `Identity` | Dipecah |
+| `Tenant` | `StanTenant` + `TenantID` | `Menu` | Dipecah |
 | `Tenant` *(peran baru)* | Referensi `idVerifikator : TenantID` | `Payment` | Ditambah |
-| `Pelanggan` | `SesiPelanggan` + `PelangganID` | `Access & Identity` | Diganti nama & dirapikan |
-| `Meja` | `Meja` + `MejaID` + `KodeQR` + `StatusMeja` | `Access & Identity` | Diperkaya VO & Enum |
-| `Menu` | `Menu` + `MenuID` + `HargaKupon` + `StokMenu` + `KategoriMenu` + `StatusStok` | `Menu Catalog & Stock` | Diperkaya VO & Enum |
-| `Keranjang` & `ItemKeranjang` | `Keranjang` (`Aggregate Root`) + `KeranjangID` + `ItemKeranjang` (`VO`) | `Ordering & Kitchen Fulfillment` | Ditegaskan stereotype, setter dihapus |
-| `Pesanan` | `Pesanan` + `PesananID` + `StatusPesanan` | `Ordering & Kitchen Fulfillment` | Diputus garisnya, method diperbaiki |
-| `ItemPesanan` | `ItemPesanan` (Internal `Entity`) + snapshot nama & harga | `Ordering & Kitchen Fulfillment` | Ditegaskan Internal Entity |
-| `CatatanTambahan` | `CatatanTambahan` (Internal `Entity`) | `Ordering & Kitchen Fulfillment` | Ditegaskan Internal Entity |
-| `Notifikasi` | `Notifikasi` (`Aggregate Root`) + `NotifikasiID` | `Ordering & Kitchen Fulfillment` | Dipisah jadi Aggregate sendiri |
-| `Pembayaran` (`QRIS Payment`) | `Pembayaran` + `PembayaranID` + `KodeQRIS (0..1)` + `NominalBayar` + `MetodePembayaran` + `StatusPembayaran` | `Payment` | Diperluas jadi **QRIS + Tunai** |
-| `Rating`, `RatingMenu`, `RatingTenant` | `Ulasan` (abstract) + `UlasanID` + `SkorRating` + `UlasanMenu` (`idMenu`) + `UlasanTenant` (`idTenant`) | `Customer Feedback` | Diganti nama, hapus `idItemPesanan` |
-| *(Belum ada di diagram)* | `LaporanPenjualan` + `LaporanID` + `PeriodeLaporan` + `RingkasanTransaksi` | `Sales Reporting` | **Baru ditambahkan** |
-| *(Belum ada)* | `QRIS Payment Gateway (Eksternal)` + 12 relasi + 4 `Separate Ways` | Context Map (Component Diagram) | **Baru ditambahkan** |
+| `Pelanggan` | `SesiPelanggan` + `PelangganID` | `Identity` | Diganti nama & dirapikan |
+| `Meja` | `Meja` + `MejaID` + `KodeQR` + `StatusMeja` | `Identity` | Diperkaya VO & Enum |
+| `Menu` | `Menu` + `MenuID` + `HargaKupon` + `StokMenu` + `KategoriMenu` + `StatusStok` | `Menu` | Diperkaya VO & Enum |
+| `Keranjang` & `ItemKeranjang` | `Keranjang` (`Aggregate Root`) + `KeranjangID` + `ItemKeranjang` (`VO`) | `Ordering` | Ditegaskan stereotype, setter dihapus |
+| `Pesanan` | `Pesanan` + `PesananID` + `StatusPesanan` | `Ordering` | Diputus garisnya, method diperbaiki |
+| `ItemPesanan` | `ItemPesanan` (Internal `Entity`) + snapshot nama & harga | `Ordering` | Ditegaskan Internal Entity |
+| `CatatanTambahan` | `CatatanTambahan` (Internal `Entity`) | `Ordering` | Ditegaskan Internal Entity |
+| `Notifikasi` | `Notifikasi` (`Aggregate Root`) + `NotifikasiID` | `Ordering` | Dipisah jadi Aggregate sendiri |
+| `Pembayaran` (`QRIS Payment`) | `Pembayaran` + `PembayaranID` + `KodeQRIS (0..1)` + `NominalBayar` + `MetodePembayaran` + `StatusPembayaran` | `Payment` | Diperluas jadi **QRIS (Midtrans) + Tunai** |
+| `Rating`, `RatingMenu`, `RatingTenant` | `Ulasan` (abstract) + `UlasanID` + `SkorRating` + `UlasanMenu` (`idMenu`) + `UlasanTenant` (`idTenant`) | `Feedback` | Diganti nama, hapus `idItemPesanan` |
+| *(Belum ada di diagram)* | `LaporanPenjualan` + `LaporanID` + `PeriodeLaporan` + `RingkasanTransaksi` | `Reporting` | **Baru ditambahkan** |
+| *(Belum ada)* | `Midtrans (QRIS Payment Gateway)` + 12 relasi Port & Ball-and-Socket + 4 `Separate Ways` | Context Map (Component Diagram) | **Baru ditambahkan** |
